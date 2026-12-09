@@ -324,13 +324,25 @@
     })();
   </script>
   <script>
-    /* Dedicated UAT deployment loads automatically on this page.
+    /* English and French UAT deployments are selected before loading Messenger.
        Static HTML contains no Genesys credentials. Publishing a widget requires the GitHub Pages domain to be allowed in Genesys. */
+    function readDemoLanguage() {
+      const urlLang = new URLSearchParams(location.search).get('language');
+      if (urlLang === 'fr' || urlLang === 'en') return urlLang;
+      try { return localStorage.getItem('wurth-demo-lang') === 'fr' ? 'fr' : 'en'; }
+      catch (err) { return 'en'; }
+    }
     (function () {
       window._genesysJs = 'Genesys';
       window.Genesys = window.Genesys || function () {(window.Genesys.q = window.Genesys.q || []).push(arguments);};
       window.Genesys.t = 1 * new Date();
-      window.Genesys.c = { environment: 'prod-cac1', deploymentId: '72d33ac8-ffe0-4e7b-a364-87dd95a1a3ff' };
+      const language = readDemoLanguage();
+      document.documentElement.lang = language === 'fr' ? 'fr-CA' : 'en-CA';
+      const deployments = {
+        en: '72d33ac8-ffe0-4e7b-a364-87dd95a1a3ff',
+        fr: '4ff1f932-599b-4612-876f-1cee1631c2eb'
+      };
+      window.Genesys.c = { environment: 'prod-cac1', deploymentId: deployments[language] };
       window.__wurthProfileBridge.attach();
       const script = document.createElement('script');
       script.async = true;
@@ -636,12 +648,6 @@
       "Vehicle Repair & Components":"Réparation et composants de véhicules",
       "Welding Supplies":"Fournitures de soudage"
     };
-    function readDemoLanguage() {
-      const urlLang = new URLSearchParams(location.search).get('language');
-      if (urlLang === 'fr' || urlLang === 'en') return urlLang;
-      try { return localStorage.getItem('wurth-demo-lang') === 'fr' ? 'fr' : 'en'; }
-      catch (err) { return 'en'; }
-    }
     let demoLang = readDemoLanguage();
     function t(key) { return demoLang === 'fr' ? (frText[key] || key) : key; }
     function normalizeSearch(value) {
@@ -696,15 +702,12 @@
     }
     function setDemoLanguage(lang) {
       if (lang !== 'en' && lang !== 'fr') return;
-      demoLang = lang;
       try { localStorage.setItem('wurth-demo-lang', lang); } catch (err) {}
-      try {
-        const url = new URL(window.location.href);
-        if (lang === 'fr') url.searchParams.set('language','fr');
-        else url.searchParams.delete('language');
-        history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-      } catch (err) {}
-      applyDemoLanguage();
+      if (lang === demoLang) return;
+      // Reinitialize Messenger with the selected language's deployment on a full page load.
+      const url = new URL(window.location.href);
+      url.searchParams.set('language', lang);
+      window.location.assign(url.href);
     }
 
     const categories = [
